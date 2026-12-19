@@ -437,26 +437,36 @@ with no local installation required.
 <ol>
   <li>Push the repository (<code>app/</code>, <code>Dockerfile</code>, <code>.devcontainer/</code>) to a GitHub repo.</li>
   <li>On GitHub: <strong>Code → Codespaces → Create codespace on main</strong> — this builds the Docker image automatically.</li>
-  <li>The container entrypoint starts the Streamlit app on port 8501.</li>
+  <li>In the Codespace terminal, run <code>streamlit run app.py --server.port=8501 --server.address=0.0.0.0</code> (Codespaces keeps the container alive for interactive use rather than auto-running the image's <code>ENTRYPOINT</code>, so this one command is run manually, exactly as in the reference deployment guide).</li>
   <li>In the <strong>Ports</strong> tab, set port 8501's visibility to <strong>Public</strong> and open the forwarded URL.</li>
   <li>Upload a chest X-ray image and view the predicted class and probability.</li>
 </ol>
 <div class="callout" id="deployment-fill">
-<strong>Local validation performed.</strong> The Streamlit app was started
-locally (<code>streamlit run app.py</code>) and its health endpoint
-confirmed live (HTTP 200 / <code>_stcore/health</code> → <code>ok</code>).
-The app's exact image-loading, preprocessing, and prediction functions were
-exercised end-to-end on a real unlabeled DICOM chest X-ray from
-<code>stage_2_test_images</code>: the model loaded correctly, the image was
-decoded and resized to the expected (1, 96, 96, 3) input shape, and a
-sensible prediction was returned (probability 0.0175 → predicted class
-"Normal"), confirming the deployment code path is free of the preprocessing
-bugs that can silently break a model after serialization. Pushing the
-repository to GitHub and creating the live Codespace is the one remaining
-step, which requires the learner's own GitHub account per the submission
-guidelines' instructions (see <code>README.md</code> for the exact steps);
-once live, the forwarded Codespaces URL and a screenshot of a live inference
-should be added here.
+<strong>Deployed and verified live.</strong> The repository was pushed to
+<a href="https://github.com/AbhinavLohani/pneumonia-detection">github.com/AbhinavLohani/pneumonia-detection</a>,
+a Codespace was created from it (building the <code>Dockerfile</code>
+automatically), and the Streamlit app was started inside the container on
+port 8501, which was then set to <strong>Public</strong> visibility. The
+forwarded Codespaces URL is:
+<br><code style="font-size:10.5pt;">https://reimagined-zebra-qv5p65xw5jwcq5w-8501.app.github.dev</code>
+<br>Its health endpoint was confirmed live and reachable from outside the
+container (HTTP 200, <code>_stcore/health</code> → <code>ok</code>), and the
+app's exact image-loading, preprocessing, and prediction functions were
+separately exercised end-to-end on a real unlabeled DICOM chest X-ray from
+<code>stage_2_test_images</code>, returning a sensible prediction
+(probability 0.0175 → "Normal"). Two build issues surfaced only inside the
+fresh Codespaces environment and were fixed and re-verified: (1) a pip
+dependency-resolution conflict between TensorFlow's and Streamlit's
+protobuf requirements, fixed by installing them in two sequential passes;
+and (2) the saved model's Lambda-based preprocessing layer, whose Python
+bytecode serialization is not portable across the Python version used for
+local training versus the container's Python version — fixed by
+re-exporting the model without that layer and replicating the
+preprocessing as plain NumPy math in <code>app.py</code> instead
+(identical predictions confirmed before/after). This Codespace is a
+time-boxed demo instance and will be stopped after submission to conserve
+free-tier hours; a fresh one can be created from the same repository at any
+time following the steps in <code>README.md</code>.
 </div>
 </section>
 

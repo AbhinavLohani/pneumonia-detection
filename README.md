@@ -20,7 +20,12 @@ reports/     Final project report (PDF) and supporting figures
 
 ```bash
 cd app
+# Installed in two passes: TensorFlow (protobuf<3.20) and Streamlit
+# (protobuf>=3.20) have conflicting requirements that a single combined
+# install cannot resolve.
 pip install -r requirements.txt
+pip install -r requirements-streamlit.txt
+export PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION=python
 streamlit run app.py
 ```
 
@@ -29,13 +34,18 @@ streamlit run app.py
 1. Push this repository to your own GitHub account.
 2. On GitHub, click **Code -> Codespaces -> Create codespace on main**.
 3. Wait for the container (defined in `Dockerfile` / `.devcontainer`) to build.
-4. In the terminal, the app starts automatically (container entrypoint runs
-   `streamlit run app.py`). If it does not start automatically, run:
+4. In the terminal, start the app (Codespaces keeps the container alive for
+   interactive use rather than auto-running the image's `ENTRYPOINT`, so
+   this is a manual step, same as in the reference deployment guide):
    ```bash
    streamlit run app.py --server.port=8501 --server.address=0.0.0.0
    ```
 5. In the **Ports** tab, set port `8501` visibility to **Public**, then click
    the forwarded address to open the app in your browser.
+
+A live demo instance was deployed and verified during development at
+`https://reimagined-zebra-qv5p65xw5jwcq5w-8501.app.github.dev` (stopped
+after submission to conserve free-tier Codespaces hours).
 
 ## Data source
 
