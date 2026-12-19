@@ -18,14 +18,13 @@ reports/     Final project report (PDF) and supporting figures
 
 ## Running the app locally
 
+Requires **Python 3.10 or 3.11** (TensorFlow 2.13 supports 3.8-3.11; the
+pinned package versions in `requirements.txt` were verified conflict-free
+together on 3.11).
+
 ```bash
 cd app
-# Installed in two passes: TensorFlow (protobuf<3.20) and Streamlit
-# (protobuf>=3.20) have conflicting requirements that a single combined
-# install cannot resolve.
 pip install -r requirements.txt
-pip install -r requirements-streamlit.txt
-export PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION=python
 streamlit run app.py
 ```
 
@@ -46,6 +45,18 @@ streamlit run app.py
 A live demo instance was deployed and verified during development at
 `https://reimagined-zebra-qv5p65xw5jwcq5w-8501.app.github.dev` (stopped
 after submission to conserve free-tier Codespaces hours).
+
+## Running on Streamlit Community Cloud (alternative deployment)
+
+1. On [share.streamlit.io](https://share.streamlit.io), create a new app
+   from this repository, with main file path `app/app.py`.
+2. In the advanced settings, select **Python 3.11** (3.10 is no longer
+   offered by Streamlit Cloud as of this writing; 3.12+ is not supported by
+   `tensorflow-cpu==2.13.0`).
+3. Streamlit Cloud installs `app/requirements.txt` automatically — no extra
+   steps are needed; the pinned versions were chosen specifically to avoid
+   the TensorFlow/Streamlit protobuf conflict that affects newer, unpinned
+   version combinations.
 
 ## Data source
 
