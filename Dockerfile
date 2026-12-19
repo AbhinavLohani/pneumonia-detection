@@ -10,8 +10,14 @@ ENV PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION=python
 RUN apt-get update && apt-get install -y --no-install-recommends curl \
     && rm -rf /var/lib/apt/lists/*
 
-COPY app/requirements.txt .
+COPY app/requirements.txt app/requirements-streamlit.txt ./
+# Installed in two passes: TensorFlow (needs protobuf<3.20) and Streamlit
+# (needs protobuf>=3.20) have directly conflicting requirements, so a single
+# combined "pip install" fails to resolve. Installing sequentially lets pip
+# simply upgrade protobuf for Streamlit afterward; the pure-Python protobuf
+# implementation (set above) avoids the resulting runtime incompatibility.
 RUN pip install --no-cache-dir -r requirements.txt
+RUN pip install --no-cache-dir -r requirements-streamlit.txt
 
 COPY app/app.py .
 COPY app/best_model.h5 .

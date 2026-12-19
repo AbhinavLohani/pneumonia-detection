@@ -41,15 +41,20 @@ def read_uploaded_image(uploaded_file):
 def preprocess(img: Image.Image, model):
     """Mirror the exact preprocessing used in the training notebook.
 
-    Transfer-learning models have their backbone's preprocess_input baked in
-    as the first model layer, so they expect raw [0, 255] pixel values. The
-    from-scratch CNN (single grayscale channel) expects explicit [0, 1]
-    normalization, done here instead.
+    The deployed model (MobileNetV2-based) does NOT bake its backbone's
+    preprocess_input into the saved graph -- a Keras Lambda layer wrapping an
+    arbitrary Python function serializes via Python bytecode marshaling,
+    which is not reliably portable between the Python version used for
+    training and the one running in the Docker container. Instead,
+    MobileNetV2's preprocessing (scale to [-1, 1]) is replicated here as
+    plain NumPy math. A from-scratch CNN (single grayscale channel) would
+    instead expect explicit [0, 1] normalization.
     """
     img = img.convert("L").resize((IMG_SIZE, IMG_SIZE))
     arr = np.array(img, dtype=np.float32)  # raw [0, 255]
     if model.input_shape[-1] == 3:
         arr = np.repeat(arr[..., np.newaxis], 3, axis=-1)
+        arr = (arr / 127.5) - 1.0  # MobileNetV2 preprocess_input, replicated
     else:
         arr = (arr / 255.0)[..., np.newaxis]
     return np.expand_dims(arr, axis=0)
