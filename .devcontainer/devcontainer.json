@@ -4,6 +4,11 @@
     "dockerfile": "../Dockerfile",
     "context": ".."
   },
+  "features": {
+    "ghcr.io/devcontainers/features/sshd:1": {
+      "version": "latest"
+    }
+  },
   "forwardPorts": [8501],
   "portsAttributes": {
     "8501": {
@@ -11,5 +16,5 @@
       "onAutoForward": "openPreview"
     }
   },
-  "postCreateCommand": "echo 'Container ready. Run: streamlit run app.py (already the container entrypoint).'"
+  "postCreateCommand": "echo 'Container ready. Run: streamlit run app.py --server.port=8501 --server.address=0.0.0.0'"
 }
