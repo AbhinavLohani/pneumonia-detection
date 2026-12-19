@@ -2,7 +2,9 @@
 
 Capstone project: an automated decision-support tool that classifies chest
 X-ray images as **Pneumonia** or **Normal** using a CNN trained from scratch
-and transfer learning (MobileNetV2, DenseNet121), deployed as a Streamlit app.
+and transfer learning (MobileNetV2, EfficientNetB0), deployed as a Streamlit
+app. The best model (MobileNetV2 with a simple classification head) reached
+0.59 F1-score and 0.86 ROC-AUC on the held-out test set.
 
 ## Repository layout
 
