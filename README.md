@@ -43,7 +43,7 @@ streamlit run app.py
    the forwarded address to open the app in your browser.
 
 A live demo instance was deployed and verified during development at
-`https://reimagined-zebra-qv5p65xw5jwcq5w-8501.app.github.dev` (stopped
+`https://literate-palm-tree-77jpwjxgw97hrr47-8501.app.github.dev` (stopped
 after submission to conserve free-tier Codespaces hours).
 
 ## Running on Streamlit Community Cloud (alternative deployment)

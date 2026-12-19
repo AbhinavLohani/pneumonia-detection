@@ -448,25 +448,31 @@ a Codespace was created from it (building the <code>Dockerfile</code>
 automatically), and the Streamlit app was started inside the container on
 port 8501, which was then set to <strong>Public</strong> visibility. The
 forwarded Codespaces URL is:
-<br><code style="font-size:10.5pt;">https://reimagined-zebra-qv5p65xw5jwcq5w-8501.app.github.dev</code>
+<br><code style="font-size:10.5pt;">https://literate-palm-tree-77jpwjxgw97hrr47-8501.app.github.dev</code>
 <br>Its health endpoint was confirmed live and reachable from outside the
-container (HTTP 200, <code>_stcore/health</code> → <code>ok</code>), and the
-app's exact image-loading, preprocessing, and prediction functions were
-separately exercised end-to-end on a real unlabeled DICOM chest X-ray from
-<code>stage_2_test_images</code>, returning a sensible prediction
-(probability 0.0175 → "Normal"). Two build issues surfaced only inside the
-fresh Codespaces environment and were fixed and re-verified: (1) a pip
-dependency-resolution conflict between TensorFlow's and Streamlit's
-protobuf requirements, fixed by installing them in two sequential passes;
-and (2) the saved model's Lambda-based preprocessing layer, whose Python
-bytecode serialization is not portable across the Python version used for
-local training versus the container's Python version — fixed by
-re-exporting the model without that layer and replicating the
-preprocessing as plain NumPy math in <code>app.py</code> instead
-(identical predictions confirmed before/after). This Codespace is a
-time-boxed demo instance and will be stopped after submission to conserve
-free-tier hours; a fresh one can be created from the same repository at any
-time following the steps in <code>README.md</code>.
+container (HTTP 200, <code>_stcore/health</code> → <code>ok</code>), and
+the saved model was loaded and run inside the container itself, returning
+a sensible prediction probability. The deployment stack (Python 3.11,
+TensorFlow 2.13.0, Streamlit 1.31.0) was chosen and verified, package by
+package, to install with <strong>zero dependency conflicts</strong>
+(<code>pip check</code> reports none) — this also makes the same
+<code>requirements.txt</code> deployable on Streamlit Community Cloud,
+which no longer offers Python 3.10 as an option (see
+<code>README.md</code>). Two issues surfaced only once testing moved from
+the local macOS machine to a fresh Linux container, and were fixed and
+re-verified in a second container rebuild: (1) an initial pip
+dependency-resolution conflict between an older pinned TensorFlow (2.11,
+needing protobuf&lt;3.20) and Streamlit (needing protobuf&gt;=3.20) — resolved
+by upgrading to TensorFlow 2.13, whose relaxed protobuf requirement
+overlaps with Streamlit's; and (2) the saved model's Lambda-based
+preprocessing layer, whose Python bytecode serialization is not portable
+across Python versions — fixed by re-exporting the model without that
+layer and replicating the preprocessing as plain NumPy math in
+<code>app.py</code> instead (identical predictions confirmed throughout).
+This Codespace is a time-boxed demo instance and will be stopped after
+submission to conserve free-tier hours; a fresh one can be created from
+the same repository at any time following the steps in
+<code>README.md</code>.
 </div>
 </section>
 
