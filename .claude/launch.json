@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "streamlit-pneumonia",
+      "runtimeExecutable": "/Users/abhinavkumar/Desktop/Capstone_Project_Final_Report/app/.streamlit_test_launch.sh",
+      "runtimeArgs": [],
+      "port": 8501
+    }
+  ]
+}

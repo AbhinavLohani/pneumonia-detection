@@ -1,0 +1,15 @@
+{
+  "name": "pneumonia-detection-app",
+  "build": {
+    "dockerfile": "../Dockerfile",
+    "context": ".."
+  },
+  "forwardPorts": [8501],
+  "portsAttributes": {
+    "8501": {
+      "label": "Streamlit App",
+      "onAutoForward": "openPreview"
+    }
+  },
+  "postCreateCommand": "echo 'Container ready. Run: streamlit run app.py (already the container entrypoint).'"
+}

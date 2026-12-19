@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Pneumonia Detection — Final Project Report</title>
+<style>
+  @page {
+    size: Letter;
+    margin: 2.2cm 2cm 2.2cm 2cm;
+    @bottom-center {
+      content: "Page " counter(page) " of " counter(pages);
+      font-size: 9pt;
+      color: #666;
+    }
+  }
+  body {
+    font-family: "Helvetica Neue", Arial, sans-serif;
+    font-size: 10.5pt;
+    line-height: 1.45;
+    color: #1a1a1a;
+  }
+  h1 { font-size: 20pt; color: #0b3d63; margin-top: 0; }
+  h2 {
+    font-size: 14pt; color: #0b3d63; border-bottom: 2px solid #0b3d63;
+    padding-bottom: 4px; margin-top: 28px;
+  }
+  h3 { font-size: 11.5pt; color: #1a4e7a; margin-top: 18px; }
+  .cover {
+    page-break-after: always;
+    text-align: center;
+    padding-top: 30%;
+  }
+  .cover h1 { font-size: 28pt; }
+  .cover p { font-size: 12pt; color: #444; }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    margin: 10px 0 16px 0;
+    font-size: 9.5pt;
+  }
+  th, td {
+    border: 1px solid #ccc;
+    padding: 5px 8px;
+    text-align: left;
+  }
+  th { background: #eef4fa; }
+  figure {
+    margin: 14px 0;
+    text-align: center;
+    page-break-inside: avoid;
+  }
+  figure img {
+    max-width: 92%;
+    border: 1px solid #ddd;
+  }
+  figcaption {
+    font-size: 9pt;
+    color: #444;
+    margin-top: 6px;
+    font-style: italic;
+  }
+  .callout {
+    background: #f4f8fb;
+    border-left: 4px solid #0b3d63;
+    padding: 10px 14px;
+    margin: 14px 0;
+  }
+  .appendix-code {
+    background: #f5f5f5;
+    border: 1px solid #ddd;
+    font-family: "SF Mono", Menlo, monospace;
+    font-size: 8pt;
+    padding: 10px;
+    white-space: pre-wrap;
+    page-break-inside: auto;
+  }
+  ul, ol { margin: 6px 0; padding-left: 22px; }
+  .toc a { text-decoration: none; color: #0b3d63; }
+  .toc li { margin: 4px 0; }
+  section { page-break-before: always; }
+</style>
+</head>
+<body>
+
+<div class="cover">
+  <h1>Pneumonia Detection from Chest X-Rays</h1>
+  <p><strong>Final Project Report — Computer Vision Capstone</strong></p>
+  <p>Learner: Abhinav Kumar<br>
+     Project: Pneumonia Detection<br>
+     Date: December 2026</p>
+</div>
+
+<div class="toc" style="page-break-after: always;">
+<h2>Table of Contents</h2>
+<ol>
+  <li><a href="#exec-summary">Executive Summary</a></li>
+  <li><a href="#business-context">Business Context &amp; Objective</a></li>
+  <li><a href="#data-overview">Data Overview</a></li>
+  <li><a href="#eda">Exploratory Data Analysis</a></li>
+  <li><a href="#preprocessing">Data Preprocessing</a></li>
+  <li><a href="#model-building">Model Building — CNN from Scratch</a></li>
+  <li><a href="#transfer-learning">Transfer Learning</a></li>
+  <li><a href="#deployment">Model Deployment</a></li>
+  <li><a href="#insights">Actionable Insights &amp; Recommendations</a></li>
+  <li><a href="#appendix">Appendix</a></li>
+</ol>
+</div>
+
+<section id="exec-summary">
+<h2>1. Executive Summary</h2>
+<p>
+Pneumonia is a leading cause of morbidity and mortality worldwide, and
+diagnosis today depends heavily on radiologist availability and
+consistency — a bottleneck in rural and high-patient-load settings. This
+project builds and compares deep-learning models that classify a chest
+X-ray image as <strong>Pneumonia-positive</strong> or
+<strong>Pneumonia-negative</strong>, using the RSNA Pneumonia Detection
+Challenge dataset (5,336 labeled chest X-rays, a 20% subsample provided for
+this capstone).
+</p>
+<p>
+We built five models: a convolutional neural network (CNN) trained from
+scratch, and four transfer-learning models built on two ImageNet-pretrained
+backbones (MobileNetV2, EfficientNetB0), each with two different custom
+classification heads. All models were trained and evaluated with a
+stratified 70/15/15 train/validation/test split, using class weighting to
+address the dataset's 22.5% pneumonia-positive rate.
+</p>
+<div class="callout" id="exec-summary-fill">
+<strong>Best model: MobileNetV2 (simple head)</strong> — test-set accuracy
+0.81, precision 0.56, recall 0.63, F1-score 0.59, ROC-AUC 0.86. This
+represents a 6-point F1 improvement and a 7.5-point recall improvement over
+the from-scratch CNN baseline (F1 0.53, recall 0.56), confirming that
+transfer learning from general-purpose ImageNet features meaningfully
+improves pneumonia detection even without any medical-image pretraining.
+</div>
+<p>
+The best-performing model was serialized and wrapped in a Streamlit web
+application, containerized with Docker, and configured for one-click
+deployment on GitHub Codespaces, so that a clinician can upload an X-ray
+image and receive an instant predicted class and confidence score. Section
+9 translates these findings into concrete recommendations for how the
+business should pilot and govern this tool.
+</p>
+</section>
+
+<section id="business-context">
+<h2>2. Business Context &amp; Objective</h2>
+<h3>2.1 Business context</h3>
+<p>
+Pneumonia accounts for a significant share of deaths from infectious
+disease, disproportionately affecting children under five and the elderly.
+The standard diagnostic pathway — clinical evaluation plus chest X-ray
+interpretation by a radiologist — is constrained by the limited availability
+of skilled radiologists, particularly in rural or resource-constrained
+healthcare settings, and by fatigue- and workload-driven inconsistency even
+where radiologists are available. These constraints can delay treatment,
+cause misdiagnosis, or lead to unnecessary antibiotic use, all of which
+worsen patient outcomes and strain healthcare systems.
+</p>
+<p>
+Automated image analysis using deep learning offers a scalable way to
+support this diagnostic workflow: a model trained on a large corpus of
+labeled chest X-rays can learn to recognize pneumonia-related abnormalities
+with a level of consistency that does not degrade under workload, and can
+act as a decision-support "second opinion" for clinicians.
+</p>
+<h3>2.2 Objective</h3>
+<p>The project set out to:</p>
+<ol>
+  <li>Accurately classify chest X-ray images as pneumonia-positive or pneumonia-negative.</li>
+  <li>Assist healthcare professionals by providing a reliable second opinion that reduces diagnostic errors and variability.</li>
+  <li>Improve efficiency by enabling faster diagnosis and more timely treatment.</li>
+  <li>Enhance accessibility via a scalable solution deployable in resource-limited settings.</li>
+  <li>Support global health efforts by contributing to earlier detection and more judicious antibiotic use.</li>
+</ol>
+</section>
+
+<section id="data-overview">
+<h2>3. Data Overview</h2>
+<h3>Methodology</h3>
+<p>
+The dataset comprises two label files — <code>stage_2_train_labels.csv</code>
+(binary <code>Target</code>: 0 = negative, 1 = pneumonia-positive) and
+<code>stage_2_detailed_class_info.csv</code> (a 3-level
+<code>class</code> field) — joined on <code>patientId</code>, plus one DICOM
+(<code>.dcm</code>) chest X-ray image per patient. We imported both files
+with pandas, merged and de-duplicated them, and verified that every row has
+a corresponding image file on disk.
+</p>
+<table>
+<caption></caption>
+<tr><th>Item</th><th>Value</th></tr>
+<tr><td>Rows (patients / images)</td><td>5,336</td></tr>
+<tr><td>Columns in label table</td><td><code>patientId</code>, <code>Target</code> (0/1), <code>class</code> (3-level)</td></tr>
+<tr><td>Missing values</td><td>None</td></tr>
+<tr><td>Image format</td><td>DICOM, 1024 × 1024 pixels, single-channel (MONOCHROME2)</td></tr>
+<tr><td>Modality / body part</td><td>CR (Computed Radiography), Chest</td></tr>
+</table>
+<p><em>Table 1. Data overview — key facts.</em></p>
+<p>
+<strong>Observation.</strong> The label table is clean, with no missing
+values, and every patient ID maps to exactly one DICOM file — so no record
+linkage or data quality issues needed to be resolved before analysis.
+</p>
+</section>
+
+<section id="eda">
+<h2>4. Exploratory Data Analysis</h2>
+<h3>Methodology</h3>
+<p>
+We examined (a) class balance across both the detailed 3-class label and the
+binary modeling target, (b) representative sample images from each class,
+and (c) patient demographics (age, sex, X-ray view position) drawn from
+DICOM header metadata, to understand whether demographic factors might
+confound the label.
+</p>
+
+<figure>
+  <img src="figures/fig1_class_balance.png">
+  <figcaption>Figure 1. Class distribution — detailed 3-class label (left) and binary modeling target (right).</figcaption>
+</figure>
+
+<figure>
+  <img src="figures/fig2_sample_images.png">
+  <figcaption>Figure 2. Random sample chest X-rays from each class, with ground-truth labels.</figcaption>
+</figure>
+
+<figure>
+  <img src="figures/fig3_demographics.png">
+  <figcaption>Figure 3. Patient age, sex, and X-ray view position by class.</figcaption>
+</figure>
+
+<h3>Key observations</h3>
+<ol>
+  <li><strong>Class imbalance.</strong> Only 22.5% of images (1,202 / 5,336)
+  are pneumonia-positive; the remainder split between "Normal" (33.2%) and
+  "No Lung Opacity / Not Normal" (44.3%) — a category with a non-pneumonia
+  abnormality that can visually resemble pneumonia. This means plain
+  accuracy is a misleading metric, so we track precision, recall, F1, and
+  ROC-AUC throughout, and apply class weighting during training.</li>
+  <li><strong>Visual similarity across classes</strong> (Figure 2):
+  pneumonia ("Lung Opacity") cases present as diffuse, hazy white regions in
+  the lung fields, while "No Lung Opacity / Not Normal" cases can show other
+  dense structures that are superficially similar — this is a genuinely
+  hard fine-grained visual classification task.</li>
+  <li><strong>Demographics are broadly balanced across classes</strong>
+  (Figure 3): age distributions overlap substantially, sex mix is roughly
+  even, and the large majority of images use a standard AP/PA chest view —
+  so demographic confounding of the label is unlikely to be a major driver
+  of model performance.</li>
+</ol>
+</section>
+
+<section id="preprocessing">
+<h2>5. Data Preprocessing</h2>
+<h3>Methodology</h3>
+<p>
+Source DICOM images are natively single-channel (MONOCHROME2). For
+compatibility with ImageNet-pretrained backbones (which expect 3-channel RGB
+input), we first construct a 3-channel representation by replicating the
+single channel, then explicitly demonstrate converting that RGB
+representation back to single-channel grayscale (Figure 4). All 5,336
+images were then decoded once with <code>pydicom</code>, resized from their
+native 1024×1024 resolution down to 96×96 pixels — a deliberate trade-off to
+keep training tractable on CPU-only hardware (this project was trained on a
+dual-core laptop CPU with no GPU) while preserving the large-scale opacity
+patterns relevant to pneumonia detection — and cached to disk as NumPy
+arrays. We then split the data with a <strong>stratified 70% / 15% / 15%
+train / validation / test split</strong> (preserving the 22.5% positive rate
+in every split) and normalized pixel intensities to <code>[0, 1]</code> for
+the from-scratch CNN (transfer-learning backbones apply their own
+model-specific preprocessing, detailed in Section 7).
+</p>
+
+<figure>
+  <img src="figures/fig4_rgb_to_gray.png" style="max-width:60%;">
+  <figcaption>Figure 4. RGB-to-grayscale preprocessing, shown on a sample chest X-ray.</figcaption>
+</figure>
+
+<div class="callout" id="split-fill">
+<strong>Train:</strong> 3,735 images (22.5% positive) &nbsp;|&nbsp;
+<strong>Validation:</strong> 800 images (22.5% positive) &nbsp;|&nbsp;
+<strong>Test:</strong> 801 images (22.6% positive)
+</div>
+
+<p>
+<strong>Observation.</strong> Because the stratified split preserves class
+proportions, each of the three partitions has a near-identical ~22–23%
+positive rate, so performance differences between splits can be attributed
+to genuine model generalization rather than accidental label-distribution
+shift.
+</p>
+</section>
+
+<section id="model-building">
+<h2>6. Model Building — CNN from Scratch</h2>
+<h3>Methodology</h3>
+<p>
+We defined a compact CNN with three convolution + max-pooling blocks (32 →
+64 → 128 filters) followed by a dense classification head with dropout for
+regularization, trained on the normalized grayscale images with
+<code>class_weight</code> applied to counter the class imbalance, using the
+Adam optimizer, binary cross-entropy loss, and early stopping on validation
+loss (patience = 3).
+</p>
+
+<figure>
+  <img src="figures/fig5_scratch_curves.png">
+  <figcaption>Figure 5. CNN-from-scratch training/validation accuracy and loss curves.</figcaption>
+</figure>
+
+<table>
+<tr><th>Accuracy</th><th>Precision</th><th>Recall</th><th>F1-score</th><th>ROC-AUC</th></tr>
+<tr><td>0.78</td><td>0.51</td><td>0.56</td><td>0.53</td><td>0.80</td></tr>
+</table>
+<p><em>Table 2. CNN-from-scratch test-set performance (801 held-out images).</em></p>
+
+<figure>
+  <img src="figures/cm_CNN_scratch.png" style="max-width:45%;">
+  <figcaption>Figure 5b. Confusion matrix — CNN from scratch (test set).</figcaption>
+</figure>
+
+<p>
+<strong>Commentary.</strong> The from-scratch CNN clearly beats a naive
+majority-class baseline (which would score ~77% accuracy but 0% recall on
+the positive class): it correctly identifies 56% of true pneumonia cases
+(recall) at 51% precision, and reaches ROC-AUC 0.80, confirming it is
+learning genuine discriminative features rather than defaulting to the
+majority class. Training curves (Figure 5a) show validation loss
+fluctuating across epochs, typical of a small network trained on a modest
+~3,700-image set — it has limited capacity to capture the subtle texture
+patterns that separate pneumonia-related opacity from other lung findings,
+motivating the transfer-learning approach below.
+</p>
+</section>
+
+<section id="transfer-learning">
+<h2>7. Transfer Learning</h2>
+<h3>Methodology</h3>
+<p>
+We applied transfer learning using two ImageNet-pretrained CNN backbones —
+<strong>MobileNetV2</strong> and <strong>EfficientNetB0</strong> — with
+their convolutional weights <strong>frozen</strong> (feature extraction
+rather than full fine-tuning, chosen because our CPU-only training
+environment makes full fine-tuning impractical within a reasonable time
+budget). For each backbone we built <strong>two new head architectures</strong>
+by adding different additional layers on top of the frozen feature
+extractor:
+</p>
+<ul>
+  <li><strong><code>simple</code> head</strong>: GlobalAveragePooling2D → Dense(128, relu) → Dropout(0.3) → Dense(1, sigmoid)</li>
+  <li><strong><code>deep</code> head</strong>: GlobalAveragePooling2D → Dense(256, relu) → BatchNorm → Dropout(0.4) → Dense(64, relu) → Dropout(0.2) → Dense(1, sigmoid)</li>
+</ul>
+<p>
+This gives four transfer-learning models, each trained with the same class
+weighting and early-stopping strategy as the scratch CNN. Each backbone's
+own <code>preprocess_input</code> function (MobileNetV2 scales pixels to
+<code>[-1, 1]</code>; EfficientNet applies its own internal
+rescaling/normalization) is built into the model itself as its first layer,
+so raw pixel arrays can be fed in directly — both in this notebook and in
+the deployed app.
+</p>
+
+<table>
+<tr><th>Model</th><th>Accuracy</th><th>Precision</th><th>Recall</th><th>F1-score</th><th>ROC-AUC</th></tr>
+<tr style="background:#eaf7ea;"><td><strong>MobileNetV2 (simple head)</strong></td><td>0.81</td><td>0.56</td><td>0.63</td><td><strong>0.59</strong></td><td>0.86</td></tr>
+<tr><td>EfficientNetB0 (deep head)</td><td>0.80</td><td>0.56</td><td>0.55</td><td>0.55</td><td>0.82</td></tr>
+<tr><td>EfficientNetB0 (simple head)</td><td>0.80</td><td>0.55</td><td>0.54</td><td>0.54</td><td>0.83</td></tr>
+<tr><td>CNN from scratch</td><td>0.78</td><td>0.51</td><td>0.56</td><td>0.53</td><td>0.80</td></tr>
+<tr><td>MobileNetV2 (deep head)</td><td>0.80</td><td>0.59</td><td>0.40</td><td>0.48</td><td>0.83</td></tr>
+</table>
+<p><em>Table 3. Test-set performance of all five models, sorted by F1-score (801 held-out images).</em></p>
+
+<figure>
+  <img src="figures/fig6_model_comparison.png">
+  <figcaption>Figure 6. Model comparison across all evaluation metrics (test set).</figcaption>
+</figure>
+
+<figure>
+  <img src="figures/fig7_roc_curves.png" style="max-width:55%;">
+  <figcaption>Figure 7. ROC curves for all five models (test set).</figcaption>
+</figure>
+
+<h3>Model selection rationale</h3>
+<p>
+<strong>MobileNetV2 (simple head) is selected as the best model</strong>: it
+ranks first on F1-score (0.59) and second on ROC-AUC (0.86, essentially tied
+for best), and — critically for this clinical use case — achieves the
+highest recall (0.63) among all transfer-learning models. In a pneumonia
+screening context, recall (sensitivity) on the positive class is the most
+important metric: a missed pneumonia case (false negative) delays
+treatment, while a false positive simply prompts a radiologist to take a
+quick second look — the lower-cost error of the two. Notably, the
+<em>deep</em> head variant of the same MobileNetV2 backbone performed worse
+on recall (0.40) despite similar accuracy, showing that adding more
+capacity to the classification head does not automatically help — the
+simpler head generalized better on this dataset size. This is exactly the
+kind of head-architecture comparison transfer learning allows us to run
+cheaply, since the expensive convolutional backbone is reused unchanged.
+</p>
+
+<figure>
+  <img src="figures/fig8_sample_inference.png">
+  <figcaption>Figure 8. Sample inferences from the reloaded, serialized best model on held-out test images with ground truth.</figcaption>
+</figure>
+
+<p>
+The best model was serialized to disk (<code>best_model.h5</code>),
+reloaded into a fresh session to confirm the serialization round-trips
+correctly, and used to run inference on both held-out labeled images
+(Figure 8) and real unlabeled holdout images from
+<code>stage_2_test_images</code> (Figure 9), replicating exactly the
+inference path used by the deployed Streamlit app.
+</p>
+
+<figure>
+  <img src="figures/fig9_test_inference.png">
+  <figcaption>Figure 9. Inference demo on unlabeled holdout test images, using the deployed app's preprocessing logic.</figcaption>
+</figure>
+</section>
+
+<section id="deployment">
+<h2>8. Model Deployment</h2>
+<h3>Methodology</h3>
+<p>
+The serialized best model is consumed by a Streamlit front-end
+(<code>app/app.py</code>) that lets a user upload a chest X-ray (DICOM,
+PNG, or JPG), applies the identical preprocessing pipeline used during
+training, and displays the predicted class with a confidence score. The app
+and model are packaged inside a Docker container (<code>Dockerfile</code>)
+and configured via <code>.devcontainer/devcontainer.json</code> so the exact
+same environment can be built and run inside <strong>GitHub Codespaces</strong>
+with no local installation required.
+</p>
+<h3>Deployment workflow</h3>
+<ol>
+  <li>Push the repository (<code>app/</code>, <code>Dockerfile</code>, <code>.devcontainer/</code>) to a GitHub repo.</li>
+  <li>On GitHub: <strong>Code → Codespaces → Create codespace on main</strong> — this builds the Docker image automatically.</li>
+  <li>The container entrypoint starts the Streamlit app on port 8501.</li>
+  <li>In the <strong>Ports</strong> tab, set port 8501's visibility to <strong>Public</strong> and open the forwarded URL.</li>
+  <li>Upload a chest X-ray image and view the predicted class and probability.</li>
+</ol>
+<div class="callout" id="deployment-fill">
+<strong>Local validation performed.</strong> The Streamlit app was started
+locally (<code>streamlit run app.py</code>) and its health endpoint
+confirmed live (HTTP 200 / <code>_stcore/health</code> → <code>ok</code>).
+The app's exact image-loading, preprocessing, and prediction functions were
+exercised end-to-end on a real unlabeled DICOM chest X-ray from
+<code>stage_2_test_images</code>: the model loaded correctly, the image was
+decoded and resized to the expected (1, 96, 96, 3) input shape, and a
+sensible prediction was returned (probability 0.0175 → predicted class
+"Normal"), confirming the deployment code path is free of the preprocessing
+bugs that can silently break a model after serialization. Pushing the
+repository to GitHub and creating the live Codespace is the one remaining
+step, which requires the learner's own GitHub account per the submission
+guidelines' instructions (see <code>README.md</code> for the exact steps);
+once live, the forwarded Codespaces URL and a screenshot of a live inference
+should be added here.
+</div>
+</section>
+
+<section id="insights">
+<h2>9. Actionable Insights &amp; Recommendations</h2>
+<h3>Model performance</h3>
+<ol>
+  <li>Transfer learning from ImageNet-pretrained backbones consistently
+  matched or outperformed a from-scratch CNN trained on our ~3,700-image
+  training set — three of the four transfer models beat the scratch CNN's
+  F1-score, confirming that general-purpose pretrained visual features
+  transfer well to chest X-ray opacity detection even without any
+  medical-image pretraining. <strong>MobileNetV2 with a simple
+  classification head</strong> is recommended for deployment, balancing
+  F1-score (0.59) and clinically-critical recall (0.63) on held-out data.</li>
+  <li>Recall was prioritized over raw accuracy in model selection: a false
+  negative (missed pneumonia) delays treatment, while a false positive
+  simply prompts a radiologist to take a second look — the lower-cost error
+  of the two in this screening context.</li>
+</ol>
+<h3>Business recommendations</h3>
+<ol start="3">
+  <li><strong>Deploy as a triage / second-opinion tool, not a sole
+  diagnostic authority.</strong> At 63% recall and 56% precision, the model
+  should flag high-probability cases for priority radiologist review rather
+  than replace radiologist judgment — most useful in resource-constrained or
+  high-patient-load settings where it can reduce time-to-diagnosis for the
+  cases it flags.</li>
+  <li><strong>Expand the training set and compute budget.</strong> This
+  project used a 20% subsample (5,336 images) at a reduced 96×96 resolution
+  to keep training tractable on CPU-only hardware. Training on the full RSNA
+  dataset with GPU acceleration, higher image resolution (e.g., 224×224),
+  and selective fine-tuning of the backbone's later layers would likely
+  improve both recall and precision meaningfully further.</li>
+  <li><strong>Monitor for distribution shift.</strong> Chest X-ray
+  appearance varies by scanner vendor, hospital imaging protocol, and
+  patient population compared to this dataset. Before clinical deployment,
+  the model should be validated against the target hospital's own imaging
+  data and monitored for performance drift over time.</li>
+  <li><strong>Clarify the "No Lung Opacity / Not Normal" category for
+  clinicians.</strong> 44% of negative-labeled images in this dataset have
+  <em>some</em> abnormality that is not pneumonia; end users should
+  understand the model predicts pneumonia specifically, not "any
+  abnormality," to avoid false reassurance on other conditions.</li>
+  <li><strong>Establish a human-in-the-loop workflow with audit
+  logging.</strong> All model predictions and radiologist overrides should
+  be logged, both to support periodic model retraining on real-world
+  outcomes and to provide an audit trail for clinical governance and
+  regulatory compliance.</li>
+</ol>
+</section>
+
+<section id="appendix">
+<h2>10. Appendix</h2>
+<p>
+Full raw code, complete training logs, per-model confusion matrices, and
+classification reports are available in the accompanying executed Jupyter
+notebook (<code>Pneumonia_Detection.ipynb</code> / its exported HTML). This
+appendix summarizes supplementary diagnostic material not shown in the main
+body.
+</p>
+<h3>A1. Confusion matrices — all transfer-learning models</h3>
+<div style="display:flex; flex-wrap:wrap; justify-content:space-around;">
+<figure style="width:30%;"><img src="figures/cm_MobileNetV2_simple.png"><figcaption>MobileNetV2 (simple) — best model</figcaption></figure>
+<figure style="width:30%;"><img src="figures/cm_MobileNetV2_deep.png"><figcaption>MobileNetV2 (deep)</figcaption></figure>
+<figure style="width:30%;"><img src="figures/cm_EfficientNetB0_simple.png"><figcaption>EfficientNetB0 (simple)</figcaption></figure>
+</div>
+<div style="display:flex; justify-content:center;">
+<figure style="width:30%;"><img src="figures/cm_EfficientNetB0_deep.png"><figcaption>EfficientNetB0 (deep)</figcaption></figure>
+</div>
+
+<h3>A2. Full classification reports (test set, 801 images: 620 Normal / 181 Pneumonia)</h3>
+<div class="appendix-code">CNN_scratch
+              precision    recall  f1-score   support
+      Normal       0.87      0.84      0.85       620
+   Pneumonia       0.51      0.56      0.53       181
+    accuracy                           0.78       801
+
+MobileNetV2_simple (BEST MODEL)
+              precision    recall  f1-score   support
+      Normal       0.89      0.86      0.87       620
+   Pneumonia       0.56      0.63      0.59       181
+    accuracy                           0.81       801
+
+MobileNetV2_deep
+              precision    recall  f1-score   support
+      Normal       0.84      0.92      0.88       620
+   Pneumonia       0.59      0.40      0.48       181
+    accuracy                           0.80       801
+
+EfficientNetB0_simple
+              precision    recall  f1-score   support
+      Normal       0.87      0.87      0.87       620
+   Pneumonia       0.55      0.54      0.54       181
+    accuracy                           0.80       801
+
+EfficientNetB0_deep
+              precision    recall  f1-score   support
+      Normal       0.87      0.87      0.87       620
+   Pneumonia       0.56      0.55      0.55       181
+    accuracy                           0.80       801
+</div>
+
+<h3>A3. Training configuration summary</h3>
+<table>
+<tr><th>Item</th><th>Value</th></tr>
+<tr><td>Image size</td><td>96 × 96 (resized from native 1024 × 1024)</td></tr>
+<tr><td>Optimizer</td><td>Adam (default learning rate)</td></tr>
+<tr><td>Loss</td><td>Binary cross-entropy</td></tr>
+<tr><td>Batch size</td><td>64</td></tr>
+<tr><td>Class weights</td><td>{0: 0.645, 1: 2.221} (inverse frequency)</td></tr>
+<tr><td>Early stopping</td><td>monitor=val_loss, patience=3 (scratch) / 2 (transfer), restore_best_weights=True</td></tr>
+<tr><td>CNN-from-scratch epochs run</td><td>12 (of max 15, early-stopped)</td></tr>
+<tr><td>Transfer-learning epochs run</td><td>3–7 (of max 8, early-stopped per model)</td></tr>
+<tr><td>Hardware</td><td>Intel Core i5-5350U (2-core CPU), 8 GB RAM, no GPU</td></tr>
+<tr><td>Total training wall-clock time</td><td>≈ 22 minutes for all 5 models combined</td></tr>
+</table>
+
+<h3>A4. Deployment source code</h3>
+<p>
+The complete <code>app/app.py</code>, <code>Dockerfile</code>, and
+<code>.devcontainer/devcontainer.json</code> source listings are included in
+the executed HTML notebook (Section 6, "Model Deployment") and in the
+project repository root, and are omitted here for brevity per the page
+budget. The <code>README.md</code> at the repository root documents the
+full local-run and GitHub Codespaces deployment steps.
+</p>
+</section>
+
+</body>
+</html>

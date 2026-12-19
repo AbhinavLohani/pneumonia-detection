@@ -1,0 +1,14 @@
+# Large/local-only artifacts -- not needed in the repo for Codespaces deployment
+venv/
+data/
+*.zip
+*.dcm
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.DS_Store
+notebooks/build_dataset.py
+notebooks/train_models.py
+execute.log
+streamlit.log
+app/.streamlit_test_launch.sh
