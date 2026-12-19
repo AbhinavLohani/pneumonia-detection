@@ -75,7 +75,7 @@ uploaded_file = st.file_uploader(
 
 if uploaded_file is not None:
     image = read_uploaded_image(uploaded_file)
-    st.image(image, caption="Uploaded X-ray", use_container_width=True)
+    st.image(image, caption="Uploaded X-ray", use_column_width=True)
 
     model = load_model()
     x = preprocess(image, model)
