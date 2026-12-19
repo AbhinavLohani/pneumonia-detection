@@ -9,6 +9,7 @@ Run locally with:
     streamlit run app.py
 """
 import io
+import os
 
 import numpy as np
 import streamlit as st
@@ -16,7 +17,11 @@ import tensorflow as tf
 from PIL import Image
 
 IMG_SIZE = 96
-MODEL_PATH = "best_model.h5"
+# Resolved relative to this file (not the process's working directory):
+# Streamlit Community Cloud runs the script with cwd at the repo root (since
+# the main file path is "app/app.py"), while a local "cd app && streamlit
+# run app.py" has cwd set to app/ -- a plain relative path breaks one of the two.
+MODEL_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "best_model.h5")
 CLASS_NAMES = ["Normal", "Pneumonia"]
 
 
